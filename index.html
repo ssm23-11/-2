@@ -174,7 +174,7 @@
   <script>
     // ========== НАСТРОЙКИ GITHUB ==========
     // Вставь сюда Raw-ссылку на topics.json из своего репозитория.
-    // Пример: https://raw.githubusercontent.com/ssm23-11/-2/refs/heads/main/topics.json
+    // Пример: https://raw.githubusercontent.com/ТВОЙ_НИК/ИМЯ_РЕПО/main/topics.json
     const GITHUB_RAW_URL = 'https://raw.githubusercontent.com/ssm23-11/-2/refs/heads/main/topics.json';
     // =====================================
 
@@ -183,6 +183,7 @@
 
     let data = { subjects: [] };
     let selection = { subjectId: null, classId: null, topicId: null };
+    let remoteLoaded = false; // флаг: данные уже пришли с GitHub
 
     const subjectList = document.getElementById('subjectList');
     const classList = document.getElementById('classList');
@@ -234,14 +235,15 @@
     async function loadFromGitHub() {
       if (!GITHUB_RAW_URL || GITHUB_RAW_URL.includes('ТВОЙ_НИК')) {
         console.warn('GITHUB_RAW_URL не настроен — используем локальные данные.');
+        remoteLoaded = true;
         return;
       }
+
       loadingBanner.classList.add('show');
       loadingBanner.classList.remove('error');
       loadingBanner.textContent = '⏳ Загрузка тем с GitHub...';
 
       try {
-        // ?t= — чтобы браузер не отдавал закэшированную версию
         const url = GITHUB_RAW_URL + (GITHUB_RAW_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -249,9 +251,9 @@
         if (!remote || !Array.isArray(remote.subjects)) throw new Error('Неверный формат данных');
 
         data = remote;
+        remoteLoaded = true;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 
-        // Перерисовываем всё
         renderSubjects();
         renderClasses();
         renderTopics();
@@ -261,10 +263,10 @@
         setTimeout(() => loadingBanner.classList.remove('show'), 2000);
       } catch (e) {
         console.warn('Не удалось загрузить с GitHub:', e);
+        remoteLoaded = true;
         loadingBanner.textContent = '⚠️ Не удалось обновить с GitHub, используем сохранённые данные';
         loadingBanner.classList.add('error');
         setTimeout(() => loadingBanner.classList.remove('show'), 3500);
-        // данные уже загружены из localStorage в loadLocal()
       }
     }
 
@@ -375,7 +377,7 @@
       panel.classList.add('hidden');
     }
 
-    // Пробуем обновить данные с GitHub (не блокирует старт)
+    // Тянем с GitHub. Если получится — данные заменятся и перерисуются.
     loadFromGitHub();
   </script>
 </body>
